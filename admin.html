@@ -1,0 +1,77 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>COMMUNITY FREE WiFi - Admin</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#071426;color:white;font-family:Arial}
+header{background:#102c4c;padding:22px;text-align:center;border-bottom:3px solid #e5b83e}
+h1{color:#f4c542}
+main{max-width:850px;margin:30px auto;padding:15px}
+input{width:100%;padding:13px;margin:8px 0;border-radius:7px;border:1px solid #52708c}
+button{padding:12px 20px;background:#e5b83e;border:0;border-radius:7px;font-weight:bold;cursor:pointer}
+.panel{background:#102c4c;padding:22px;border-radius:12px;margin-top:20px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.stat{background:#173b5e;padding:20px;border-radius:10px;text-align:center}
+.number{font-size:27px;color:#f4c542;font-weight:bold}
+#dashboard{display:none}
+</style>
+</head>
+<body>
+<header>
+<h1>COMMUNITY FREE WiFi</h1>
+<p>ADMINISTRATION PANEL</p>
+</header>
+
+<main>
+<div class="panel" id="login">
+<h2>Administrator Login</h2>
+<label>Username</label>
+<input id="username" placeholder="Enter username">
+<label>Password</label>
+<input id="password" type="password" placeholder="Enter password">
+<button onclick="loginAdmin()">LOGIN</button>
+<p id="message"></p>
+</div>
+
+<div id="dashboard">
+<h2>Welcome, Administrator</h2>
+<div class="stats">
+<div class="stat">Customers<div class="number" id="customers">0</div></div>
+<div class="stat">Active Sessions<div class="number" id="sessions">0</div></div>
+<div class="stat">Payments<div class="number" id="payments">KSh 0</div></div>
+<div class="stat">Revenue Today<div class="number" id="revenue">KSh 0</div></div>
+</div>
+<div class="panel">
+<h3>System Status</h3>
+<p>Customer portal: Published</p>
+<p>Payment integration: Not connected</p>
+<p>Wi-Fi gateway: Not connected</p>
+<p>Automatic access control: Not connected</p>
+<button onclick="logout()">LOG OUT</button>
+</div>
+</div>
+</main>
+
+<script>
+function loginAdmin(){
+ const user=document.getElementById("username").value;
+ const pass=document.getElementById("password").value;
+
+ if(user==="admin" && pass==="ChangeMe123!"){
+  document.getElementById("login").style.display="none";
+  document.getElementById("dashboard").style.display="block";
+ }else{
+  document.getElementById("message").textContent="Incorrect username or password.";
+ }
+}
+function logout(){
+ document.getElementById("dashboard").style.display="none";
+ document.getElementById("login").style.display="block";
+}
+</script>
+</body>
+</html>
