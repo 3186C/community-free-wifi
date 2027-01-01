@@ -3,112 +3,131 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>COMMUNITY FREE WiFi</title>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;
- font-family:Arial,sans-serif;
- background:#071426;
- color:white;
-}
-header{
- background:#102c4c;
- padding:25px 15px;
- text-align:center;
- border-bottom:3px solid #e5b83e;
-}
-header h1{margin:0;color:#f4c542}
-header p{color:#d5e4f5}
-main{max-width:850px;margin:30px auto;padding:15px}
-h2{text-align:center}
-.packages{
- display:grid;
- grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
- gap:15px;
-}
-.package{
- background:#102c4c;
- border:1px solid #285477;
- border-radius:14px;
- padding:22px 12px;
- text-align:center;
-}
+body{margin:0;background:#071426;color:white;font-family:Arial,sans-serif}
+header{background:#102c4c;text-align:center;padding:25px;border-bottom:3px solid #e5b83e}
+header h1{color:#f4c542;margin:0}
+main{max-width:750px;margin:25px auto;padding:15px}
+.panel{background:#102c4c;border:1px solid #285477;border-radius:14px;padding:20px;margin-bottom:20px}
+input{width:100%;padding:14px;margin:10px 0;border:1px solid #52708c;border-radius:8px;font-size:16px}
+button{background:#e5b83e;color:#071426;border:0;border-radius:8px;padding:13px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5}
+.packages{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+.package{background:#173b5e;padding:18px;border-radius:12px;text-align:center}
 .price{font-size:30px;color:#f4c542;font-weight:bold}
-button{
- background:#e5b83e;
- color:#071426;
- border:0;
- border-radius:8px;
- padding:12px 20px;
- font-weight:bold;
- cursor:pointer;
-}
-.package button{width:100%;margin-top:12px}
-.notice{
- background:#142f4c;
- border-radius:12px;
- padding:18px;
- margin-top:25px;
- text-align:center;
- color:#d9e7f5;
-}
-footer{text-align:center;padding:25px;color:#9eb3c9}
+.package button{width:100%}
+#message{padding:12px;border-radius:8px;margin-top:15px}
+footer{text-align:center;color:#9eb3c9;padding:20px}
 </style>
 </head>
 <body>
-
 <header>
 <h1>COMMUNITY FREE WiFi</h1>
 <p>Affordable Internet for Everyone</p>
 </header>
 
 <main>
+<section class="panel">
+<h2>Connect to the Community</h2>
+<p>Enter your Kenyan mobile number to register.</p>
+<input id="phone" type="tel" placeholder="07XXXXXXXX" autocomplete="tel">
+<button id="registerBtn" onclick="registerCustomer()">REGISTER PHONE</button>
+<div id="message" role="status"></div>
+</section>
+
+<section class="panel">
 <h2>Choose Your Internet Package</h2>
-
-<div class="packages">
-<div class="package">
-<h3>Hourly Package</h3>
-<div class="price">KSh 5</div>
-<p>1 Hour Internet</p>
-<button onclick="choosePackage('1 Hour',5)">SELECT PACKAGE</button>
+<div class="packages" id="packages">
+<p>Loading packages...</p>
 </div>
-
-<div class="package">
-<h3>Daily Short Package</h3>
-<div class="price">KSh 20</div>
-<p>3 Hours Internet</p>
-<button onclick="choosePackage('3 Hours',20)">SELECT PACKAGE</button>
-</div>
-
-<div class="package">
-<h3>Daily Package</h3>
-<div class="price">KSh 50</div>
-<p>24 Hours Internet</p>
-<button onclick="choosePackage('24 Hours',50)">SELECT PACKAGE</button>
-</div>
-</div>
-
-<div class="notice">
-<h3 id="message">Welcome to COMMUNITY FREE WiFi</h3>
-<p id="details">Choose a package to continue.</p>
-<p>Secure internet access for everyone.</p>
-</div>
+</section>
 </main>
 
-<footer>
-COMMUNITY FREE WiFi © 2027
-</footer>
+<footer>COMMUNITY FREE WiFi © 2027</footer>
 
 <script>
-function choosePackage(duration,price){
- document.getElementById("message").textContent="Package Selected";
- document.getElementById("details").textContent=
- duration+" selected. Price: KSh "+price+
- ". Payment integration will be added later.";
-}
-</script>
+const API = "https://community-free-wifi.carstineo.workers.dev";
+let registered = false;
 
+const message = document.getElementById("message");
+
+async function loadPackages(){
+ const container = document.getElementById("packages");
+ try{
+  const response = await fetch(API + "/api/packages");
+  if(!response.ok) throw new Error();
+  const packages = await response.json();
+
+  container.innerHTML = "";
+
+  packages.forEach(item=>{
+   const card = document.createElement("div");
+   card.className = "package";
+
+   const title = document.createElement("h3");
+   title.textContent = item.name;
+
+   const price = document.createElement("div");
+   price.className = "price";
+   price.textContent = "KSh " + item.price;
+
+   const duration = document.createElement("p");
+   duration.textContent = item.duration_minutes + " minutes";
+
+   const button = document.createElement("button");
+   button.textContent = "SELECT PACKAGE";
+   button.onclick = ()=>selectPackage(item);
+
+   card.append(title,price,duration,button);
+   container.appendChild(card);
+  });
+ }catch{
+  container.textContent = "Unable to load packages. Please refresh.";
+ }
+}
+
+async function registerCustomer(){
+ const phone = document.getElementById("phone").value.trim();
+ const button = document.getElementById("registerBtn");
+
+ message.textContent = "Registering...";
+ button.disabled = true;
+
+ try{
+  const response = await fetch(API + "/api/register",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({phone})
+  });
+
+  const result = await response.json();
+
+  if(!response.ok) throw new Error(result.message);
+
+  registered = true;
+  message.textContent = result.message;
+ }catch(error){
+  message.textContent = error.message || "Registration failed.";
+ }finally{
+  button.disabled = false;
+ }
+}
+
+function selectPackage(item){
+ if(!registered){
+  message.textContent = "Please register your phone number first.";
+  document.getElementById("phone").focus();
+  return;
+ }
+
+ message.textContent = item.name + " selected. Price: KSh " +
+ item.price + ". Payment integration is coming next.";
+}
+
+loadPackages();
+</script>
 </body>
 </html>
