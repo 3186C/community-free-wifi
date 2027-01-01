@@ -1,0 +1,9 @@
+
+name = "community-free-wifi"
+main = "worker.js"
+compatibility_date = "2027-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "community_wifi_db"
+database_id = "d790a90c-e21c-4adb-8f0e-af0644cd4355"
