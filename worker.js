@@ -7,7 +7,7 @@ function normalizePhone(value) {
   if (phone.startsWith("+254")) phone = phone.slice(1);
   if (phone.startsWith("0")) phone = "254" + phone.slice(1);
 
-  if (!/^254(7|1)\d{8}$/.test(phone)) {
+  if (!/^254[71]\d{8}$/.test(phone)) {
     throw new Error("Enter a valid Kenyan mobile number.");
   }
 
@@ -15,8 +15,31 @@ function normalizePhone(value) {
 }
 
 function darajaTimestamp() {
-  const date = new Date(Date.now() + 3 * 60 * 60 * 1000);
-  return date.toISOString().replace(/[-:T.Z]/g, "").slice(0, 14);
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Africa/Nairobi",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23"
+  }).formatToParts(new Date());
+
+  const get = type => parts.find(p => p.type === type).value;
+
+  return get("year") + get("month") + get("day") +
+    get("hour") + get("minute") + get("second");
+}
+
+async function readJson(response) {
+  const text = await response.text();
+
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error("Invalid response from payment provider. HTTP " + response.status);
+  }
 }
 
 async function getAccessToken(env) {
@@ -33,10 +56,11 @@ async function getAccessToken(env) {
     }
   );
 
-  const result = await response.json();
+  const result = await readJson(response);
 
   if (!response.ok || !result.access_token) {
-    throw new Error("Daraja authentication failed.");
+    throw new Error("Daraja authentication failed: " +
+      (result.errorMessage || result.error_description || "Check Sandbox credentials."));
   }
 
   return result.access_token;
@@ -57,18 +81,22 @@ export default {
       Response.json(data, { status, headers });
 
     if (request.method === "OPTIONS") {
-      return new Response(null, { headers });
+      return new Response(null, { status: 204, headers });
     }
 
     if (url.pathname === "/api/health") {
       try {
         await env.DB.prepare("SELECT 1").first();
+
         return respond({
           status: "success",
           message: "COMMUNITY FREE WiFi database connected."
         });
-      } catch {
-        return respond({ status: "error", message: "Database connection failed." }, 500);
+      } catch (error) {
+        return respond({
+          status: "error",
+          message: "Database connection failed."
+        }, 500);
       }
     }
 
@@ -79,8 +107,11 @@ export default {
         ).all();
 
         return respond(result.results);
-      } catch {
-        return respond({ status: "error", message: "Could not load packages." }, 500);
+      } catch (error) {
+        return respond({
+          status: "error",
+          message: "Could not load packages."
+        }, 500);
       }
     }
 
@@ -110,9 +141,8 @@ export default {
       }
     }
 
-    // Create a pending record and request an STK Push.
     if (url.pathname === "/api/payment/create" && request.method === "POST") {
-      let paymentId;
+      let paymentId = null;
 
       try {
         const body = await request.json();
@@ -186,7 +216,7 @@ export default {
           }
         );
 
-        const stkResult = await stkResponse.json();
+        const stkResult = await readJson(stkResponse);
 
         if (
           !stkResponse.ok ||
@@ -216,44 +246,43 @@ export default {
           payment_id: paymentId,
           amount: selectedPackage.price,
           package: selectedPackage.name,
-          checkout_request_id: stkResult.CheckoutRequestID,
           message: "STK Push sent. Check your phone and enter your M-Pesa PIN."
         });
 
       } catch (error) {
         if (paymentId) {
-          await env.DB.prepare(
-            "UPDATE payments SET result_desc = ? WHERE id = ?"
-          ).bind(error.message, paymentId).run();
+          try {
+            await env.DB.prepare(
+              "UPDATE payments SET result_desc = ? WHERE id = ?"
+            ).bind(error.message, paymentId).run();
+          } catch {}
         }
 
         return respond({
           status: "error",
-          message: error.message || "Could not start M-Pesa payment."
+          message: error.message || "Could not start payment."
         }, 400);
       }
     }
 
-    // Receive Safaricom's payment result.
     if (url.pathname === "/api/mpesa/callback" && request.method === "POST") {
       try {
         const body = await request.json();
         const callback = body?.Body?.stkCallback;
 
         if (!callback?.CheckoutRequestID) {
-          return respond({ ResultCode: 1, ResultDesc: "Invalid callback." });
+          return respond({
+            ResultCode: 1,
+            ResultDesc: "Invalid callback."
+          }, 400);
         }
 
         const checkoutId = callback.CheckoutRequestID;
 
         if (Number(callback.ResultCode) === 0) {
           const metadata = callback.CallbackMetadata?.Item || [];
-
           const getItem = name =>
             metadata.find(item => item.Name === name)?.Value ?? null;
-
-          const receipt = getItem("MpesaReceiptNumber");
-          const transactionDate = getItem("TransactionDate");
 
           await env.DB.prepare(
             `UPDATE payments
@@ -265,10 +294,11 @@ export default {
             WHERE checkout_request_id = ?
               AND status = 'pending'`
           ).bind(
-            receipt,
+            getItem("MpesaReceiptNumber"),
             String(callback.ResultCode),
             callback.ResultDesc || "Payment successful",
-            transactionDate ? String(transactionDate) : null,
+            getItem("TransactionDate") ?
+              String(getItem("TransactionDate")) : null,
             checkoutId
           ).run();
 
@@ -282,7 +312,7 @@ export default {
               AND status = 'pending'`
           ).bind(
             String(callback.ResultCode),
-            callback.ResultDesc || "Payment was not completed.",
+            callback.ResultDesc || "Payment not completed.",
             checkoutId
           ).run();
         }
@@ -292,7 +322,7 @@ export default {
           ResultDesc: "Callback received."
         });
 
-      } catch {
+      } catch (error) {
         return respond({
           ResultCode: 1,
           ResultDesc: "Callback processing failed."
