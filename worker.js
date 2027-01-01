@@ -214,7 +214,7 @@ export default {
               PhoneNumber: phone,
               CallBackURL:
                 "https://community-free-wifi.carstineo.workers.dev/api/mpesa/callback",
-              AccountReference: "COMMUNITYWIFI",
+              AccountReference: "COMMUNITY",
               TransactionDesc: "Community WiFi " + selectedPackage.name
             })
           }
