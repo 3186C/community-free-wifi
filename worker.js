@@ -215,7 +215,7 @@ export default {
               CallBackURL:
                 "https://community-free-wifi.carstineo.workers.dev/api/mpesa/callback",
               AccountReference: "COMMUNITY",
-              TransactionDesc: "Community WiFi " + selectedPackage.name
+              TransactionDesc: "WiFi " + selectedPackage.name
             })
           }
         );
