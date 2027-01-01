@@ -1,5 +1,6 @@
 
-const API_ORIGIN = "https://sandbox.safaricom.co.ke";
+const SANDBOX_API_ORIGIN = "https://sandbox.safaricom.co.ke";
+const PRODUCTION_API_ORIGIN = "https://api.safaricom.co.ke";
 
 function normalizePhone(value) {
   let phone = String(value || "").replace(/\s+/g, "");
@@ -46,13 +47,13 @@ async function readJson(response) {
   }
 }
 
-async function getAccessToken(env) {
+async function getAccessToken(env, apiOrigin, consumerKey, consumerSecret) {
   const credentials = btoa(
-    env.MPESA_CONSUMER_KEY + ":" + env.MPESA_CONSUMER_SECRET
+    consumerKey + ":" + consumerSecret
   );
 
   const response = await fetch(
-    API_ORIGIN + "/oauth/v1/generate?grant_type=client_credentials",
+    apiOrigin + "/oauth/v1/generate?grant_type=client_credentials",
     {
       headers: {
         Authorization: "Basic " + credentials
@@ -63,8 +64,10 @@ async function getAccessToken(env) {
   const result = await readJson(response);
 
   if (!response.ok || !result.access_token) {
-    throw new Error("Daraja authentication failed: " +
-      (result.errorMessage || result.error_description || "Check Sandbox credentials."));
+    throw new Error(
+      "Daraja authentication failed: " +
+      (result.errorMessage || result.error_description || "Check credentials.")
+    );
   }
 
   return result.access_token;
@@ -188,7 +191,12 @@ export default {
 
         paymentId = inserted.meta.last_row_id;
 
-        const token = await getAccessToken(env);
+        const token = await getAccessToken(
+  env,
+  SANDBOX_API_ORIGIN,
+  env.MPESA_CONSUMER_KEY,
+  env.MPESA_CONSUMER_SECRET
+);
         const timestamp = darajaTimestamp();
         const shortcode = String(env.MPESA_SHORTCODE);
         const password = btoa(
@@ -196,7 +204,7 @@ export default {
         );
 
         const stkResponse = await fetch(
-          API_ORIGIN + "/mpesa/stkpush/v1/processrequest",
+          SANDBOX_API_ORIGIN + "/mpesa/stkpush/v1/processrequest",
           {
             method: "POST",
             headers: {
