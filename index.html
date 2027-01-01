@@ -73,9 +73,9 @@ async function loadPackages(){
 
  try{
   const response = await fetch(API + "/api/packages");
-  if(!response.ok) throw new Error();
+  if(!response.ok) throw new Error("Packages request failed. HTTP status: " + response.status);
 
-  const packages = await response.json();
+  const packages = await readApiResponse(response);
   container.innerHTML = "";
 
   packages.forEach(item=>{
