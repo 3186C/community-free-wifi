@@ -116,6 +116,49 @@ async function queryStkPayment(
   return result;
 }
 
+async function queryStkPayment(
+  apiOrigin,
+  token,
+  shortcode,
+  passkey,
+  checkoutRequestId
+) {
+  const timestamp = darajaTimestamp();
+
+  const password = btoa(
+    shortcode + passkey + timestamp
+  );
+
+  const response = await fetch(
+    apiOrigin + "/mpesa/stkpushquery/v1/query",
+    {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + token,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        BusinessShortCode: shortcode,
+        Password: password,
+        Timestamp: timestamp,
+        CheckoutRequestID: checkoutRequestId
+      })
+    }
+  );
+
+  const result = await readJson(response);
+
+  if (!response.ok) {
+    throw new Error(
+      result.errorMessage ||
+      result.ResponseDescription ||
+      "Safaricom payment query failed."
+    );
+  }
+
+  return result;
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
