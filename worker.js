@@ -38,7 +38,11 @@ async function readJson(response) {
   try {
     return JSON.parse(text);
   } catch {
-    throw new Error("Invalid response from payment provider. HTTP " + response.status);
+    throw new Error(
+      "Daraja HTTP " + response.status +
+      ". Server response: " +
+      (text || "Empty response").slice(0, 500)
+    );
   }
 }
 
