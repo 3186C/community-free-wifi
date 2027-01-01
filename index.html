@@ -14,12 +14,12 @@ main{max-width:750px;margin:25px auto;padding:15px}
 .panel{background:#102c4c;border:1px solid #285477;border-radius:14px;padding:20px;margin-bottom:20px}
 input{width:100%;padding:14px;margin:10px 0;border:1px solid #52708c;border-radius:8px;font-size:16px}
 button{background:#e5b83e;color:#071426;border:0;border-radius:8px;padding:13px;font-weight:bold;cursor:pointer}
-button:disabled{opacity:.5}
+button:disabled{opacity:.5;cursor:not-allowed}
 .packages{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
 .package{background:#173b5e;padding:18px;border-radius:12px;text-align:center}
 .price{font-size:30px;color:#f4c542;font-weight:bold}
 .package button{width:100%}
-#message{padding:12px;border-radius:8px;margin-top:15px}
+#message{padding:12px;border-radius:8px;margin-top:15px;overflow-wrap:anywhere}
 footer{text-align:center;color:#9eb3c9;padding:20px}
 </style>
 </head>
@@ -35,7 +35,7 @@ footer{text-align:center;color:#9eb3c9;padding:20px}
 <p>Enter your Kenyan mobile number to register.</p>
 <input id="phone" type="tel" placeholder="07XXXXXXXX" autocomplete="tel">
 <button id="registerBtn" onclick="registerCustomer()">REGISTER PHONE</button>
-<div id="message" role="status"></div>
+<div id="message" role="status" aria-live="polite"></div>
 </section>
 
 <section class="panel">
@@ -50,17 +50,20 @@ footer{text-align:center;color:#9eb3c9;padding:20px}
 
 <script>
 const API = "https://community-free-wifi.carstineo.workers.dev";
+
 let registered = false;
+let registeredPhone = "";
 
 const message = document.getElementById("message");
 
 async function loadPackages(){
  const container = document.getElementById("packages");
+
  try{
   const response = await fetch(API + "/api/packages");
   if(!response.ok) throw new Error();
-  const packages = await response.json();
 
+  const packages = await response.json();
   container.innerHTML = "";
 
   packages.forEach(item=>{
@@ -79,11 +82,12 @@ async function loadPackages(){
 
    const button = document.createElement("button");
    button.textContent = "SELECT PACKAGE";
-   button.onclick = ()=>selectPackage(item);
+   button.onclick = ()=>selectPackage(item,button);
 
    card.append(title,price,duration,button);
    container.appendChild(card);
   });
+
  }catch{
   container.textContent = "Unable to load packages. Please refresh.";
  }
@@ -92,6 +96,9 @@ async function loadPackages(){
 async function registerCustomer(){
  const phone = document.getElementById("phone").value.trim();
  const button = document.getElementById("registerBtn");
+
+ registered = false;
+ registeredPhone = "";
 
  message.textContent = "Registering...";
  button.disabled = true;
@@ -108,7 +115,10 @@ async function registerCustomer(){
   if(!response.ok) throw new Error(result.message);
 
   registered = true;
-  message.textContent = result.message;
+  registeredPhone = phone;
+
+  message.textContent = result.message + " You can now select a package.";
+
  }catch(error){
   message.textContent = error.message || "Registration failed.";
  }finally{
@@ -116,15 +126,50 @@ async function registerCustomer(){
  }
 }
 
-function selectPackage(item){
+async function selectPackage(item,button){
  if(!registered){
   message.textContent = "Please register your phone number first.";
   document.getElementById("phone").focus();
   return;
  }
 
- message.textContent = item.name + " selected. Price: KSh " +
- item.price + ". Payment integration is coming next.";
+ const phone = document.getElementById("phone").value.trim();
+
+ if(phone !== registeredPhone){
+  registered = false;
+  message.textContent = "Your phone number has changed. Please register again.";
+  return;
+ }
+
+ button.disabled = true;
+ message.textContent = "Creating your payment record...";
+
+ try{
+  const response = await fetch(API + "/api/payment/create",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({
+    phone:registeredPhone,
+    package_id:item.id
+   })
+  });
+
+  const result = await response.json();
+
+  if(!response.ok) throw new Error(result.message);
+
+  message.textContent =
+   "Payment record created successfully. " +
+   "Package: " + result.package +
+   ". Amount: KSh " + result.amount +
+   ". Payment ID: " + result.payment_id +
+   ". Status: PENDING. M-Pesa payment is not yet completed.";
+
+ }catch(error){
+  message.textContent = error.message || "Unable to create payment record.";
+ }finally{
+  button.disabled = false;
+ }
 }
 
 loadPackages();
