@@ -1,0 +1,114 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>COMMUNITY FREE WiFi</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#071426;
+ color:white;
+}
+header{
+ background:#102c4c;
+ padding:25px 15px;
+ text-align:center;
+ border-bottom:3px solid #e5b83e;
+}
+header h1{margin:0;color:#f4c542}
+header p{color:#d5e4f5}
+main{max-width:850px;margin:30px auto;padding:15px}
+h2{text-align:center}
+.packages{
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+ gap:15px;
+}
+.package{
+ background:#102c4c;
+ border:1px solid #285477;
+ border-radius:14px;
+ padding:22px 12px;
+ text-align:center;
+}
+.price{font-size:30px;color:#f4c542;font-weight:bold}
+button{
+ background:#e5b83e;
+ color:#071426;
+ border:0;
+ border-radius:8px;
+ padding:12px 20px;
+ font-weight:bold;
+ cursor:pointer;
+}
+.package button{width:100%;margin-top:12px}
+.notice{
+ background:#142f4c;
+ border-radius:12px;
+ padding:18px;
+ margin-top:25px;
+ text-align:center;
+ color:#d9e7f5;
+}
+footer{text-align:center;padding:25px;color:#9eb3c9}
+</style>
+</head>
+<body>
+
+<header>
+<h1>COMMUNITY FREE WiFi</h1>
+<p>Affordable Internet for Everyone</p>
+</header>
+
+<main>
+<h2>Choose Your Internet Package</h2>
+
+<div class="packages">
+<div class="package">
+<h3>Hourly Package</h3>
+<div class="price">KSh 5</div>
+<p>1 Hour Internet</p>
+<button onclick="choosePackage('1 Hour',5)">SELECT PACKAGE</button>
+</div>
+
+<div class="package">
+<h3>Daily Short Package</h3>
+<div class="price">KSh 20</div>
+<p>3 Hours Internet</p>
+<button onclick="choosePackage('3 Hours',20)">SELECT PACKAGE</button>
+</div>
+
+<div class="package">
+<h3>Daily Package</h3>
+<div class="price">KSh 50</div>
+<p>24 Hours Internet</p>
+<button onclick="choosePackage('24 Hours',50)">SELECT PACKAGE</button>
+</div>
+</div>
+
+<div class="notice">
+<h3 id="message">Welcome to COMMUNITY FREE WiFi</h3>
+<p id="details">Choose a package to continue.</p>
+<p>Secure internet access for everyone.</p>
+</div>
+</main>
+
+<footer>
+COMMUNITY FREE WiFi © 2027
+</footer>
+
+<script>
+function choosePackage(duration,price){
+ document.getElementById("message").textContent="Package Selected";
+ document.getElementById("details").textContent=
+ duration+" selected. Price: KSh "+price+
+ ". Payment integration will be added later.";
+}
+</script>
+
+</body>
+</html>
